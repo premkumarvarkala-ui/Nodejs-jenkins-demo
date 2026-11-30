@@ -31,8 +31,12 @@ pipeline {
         stage('Terraform Init') {
             steps {
                 dir('infra') {
-                    echo 'Initializing Terraform'
-                    sh 'terraform init'
+                    withCredentials([[
+                        $class: 'AmazonWebServicesCredentialsBinding',
+                        credentialsId: 'aws-credentials'
+                    ]]) {
+                        sh 'terraform init'
+                    }
                 }
             }
         }
@@ -49,8 +53,13 @@ pipeline {
         stage('Terraform Plan') {
             steps {
                 dir('infra') {
-                    echo 'Creating Terraform execution plan'
-                    sh 'terraform plan -out=tfplan'
+                    withCredentials([[
+                        $class: 'AmazonWebServicesCredentialsBinding',
+                        credentialsId: 'aws-credentials'
+                    ]]) {
+                        echo 'Creating Terraform execution plan'
+                        sh 'terraform plan -out=tfplan'
+                    }
                 }
             }
         }
@@ -58,10 +67,16 @@ pipeline {
         stage('Terraform Apply') {
             steps {
                 dir('infra') {
-                    echo 'Applying Terraform configuration'
-                    sh 'terraform apply -auto-approve tfplan'
+                    withCredentials([[
+                        $class: 'AmazonWebServicesCredentialsBinding',
+                        credentialsId: 'aws-credentials'
+                    ]]) {
+                        echo 'Applying Terraform configuration'
+                        sh 'terraform apply -auto-approve tfplan'
+                    }
                 }
             }
+        }
         }
     }
 
@@ -78,4 +93,4 @@ pipeline {
             echo 'Jenkins pipeline execution completed.'
         }
     }
-}
+
