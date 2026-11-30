@@ -77,15 +77,22 @@ pipeline {
         //         }
         //     }
         // }
-        stage('Terraform Destory') {
+        stage('Terraform Destroy S3 Bucket') {
             steps {
                 dir('infra') {
                     withCredentials([[
                         $class: 'AmazonWebServicesCredentialsBinding',
                         credentialsId: 'aws-credentaials'
                     ]]) {
-                        echo 'Destory Terraform configuration'
-                        sh 'terraform destroy -auto-approve'
+                        echo 'Destroying premkumar-demo-s3-bucket'
+
+                        sh '''
+                            terraform plan -destroy \
+                            -target=aws_s3_bucket.demo
+
+                            terraform destroy -auto-approve \
+                            -target=aws_s3_bucket.demo
+                        '''
                     }
                 }
             }
