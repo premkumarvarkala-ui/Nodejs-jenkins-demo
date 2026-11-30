@@ -77,7 +77,21 @@ pipeline {
                 }
             }
         }
+        stage('Terraform Destory') {
+            steps {
+                dir('infra') {
+                    withCredentials([[
+                        $class: 'AmazonWebServicesCredentialsBinding',
+                        credentialsId: 'aws-credentaials'
+                    ]]) {
+                        echo 'Destory Terraform configuration'
+                        sh 'terraform destroy -auto-approve'
+                    }
+                }
+            }
         }
+
+    }
 		
 		post {
         success {
