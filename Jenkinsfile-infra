@@ -77,26 +77,24 @@ pipeline {
         //         }
         //     }
         // }
-        stage('Terraform Destroy S3 Bucket') {
-            steps {
-                dir('infra') {
-                    withCredentials([[
-                        $class: 'AmazonWebServicesCredentialsBinding',
-                        credentialsId: 'aws-credentaials'
-                    ]]) {
-                        echo 'Destroying premkumar-demo-s3-bucket'
+        
+stage('Delete S3 Bucket') {
+    steps {
+        withCredentials([[
+            $class: 'AmazonWebServicesCredentialsBinding',
+            credentialsId: 'aws-credentaials'
+        ]]) {
+            echo 'Deleting S3 bucket: premkumar-demo-s3-bucket'
 
-                        sh '''
-                            terraform plan -destroy \
-                            -target=aws_s3_bucket.demo
+            sh '''
+                aws s3 rb s3://premkumar-demo-s3-bucket --force
+            '''
 
-                            terraform destroy -auto-approve \
-                            -target=aws_s3_bucket.demo
-                        '''
-                    }
-                }
-            }
+            echo 'S3 bucket deletion command completed'
         }
+    }
+}
+
 
         }
 		
