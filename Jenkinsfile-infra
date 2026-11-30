@@ -33,7 +33,7 @@ pipeline {
                 dir('infra') {
                     withCredentials([[
                         $class: 'AmazonWebServicesCredentialsBinding',
-                        credentialsId: 'aws-credentials'
+                        credentialsId: 'aws-credentaials'
                     ]]) {
                         sh 'terraform init'
                     }
@@ -55,7 +55,7 @@ pipeline {
                 dir('infra') {
                     withCredentials([[
                         $class: 'AmazonWebServicesCredentialsBinding',
-                        credentialsId: 'aws-credentials'
+                        credentialsId: 'aws-credentaials'
                     ]]) {
                         echo 'Creating Terraform execution plan'
                         sh 'terraform plan -out=tfplan'
@@ -69,7 +69,7 @@ pipeline {
                 dir('infra') {
                     withCredentials([[
                         $class: 'AmazonWebServicesCredentialsBinding',
-                        credentialsId: 'aws-credentials'
+                        credentialsId: 'aws-credentaials'
                     ]]) {
                         echo 'Applying Terraform configuration'
                         sh 'terraform apply -auto-approve tfplan'
