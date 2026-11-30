@@ -78,9 +78,8 @@ pipeline {
             }
         }
         }
-    }
-
-    post {
+		
+		post {
         success {
             echo 'Terraform CI/CD Pipeline completed successfully!'
         }
@@ -93,4 +92,7 @@ pipeline {
             echo 'Jenkins pipeline execution completed.'
         }
     }
+ }
+
+    
 
