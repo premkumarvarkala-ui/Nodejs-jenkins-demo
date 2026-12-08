@@ -1,7 +1,8 @@
+
 {
-  "name": "javascript-jenkins-demo",
+  "name": "nodejs-jenkins-demo",
   "version": "1.0.0",
-  "description": "Sample JavaScript project for Jenkins CI pipeline",
+  "description": "Node.js project for Jenkins CI/CD and Nexus npm integration",
   "main": "src/app.js",
   "scripts": {
     "test": "jest",

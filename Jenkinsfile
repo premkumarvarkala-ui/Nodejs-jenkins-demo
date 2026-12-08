@@ -3,19 +3,18 @@ pipeline {
     agent any
 
     options {
-    skipDefaultCheckout(true)
+        skipDefaultCheckout(true)
     }
 
     environment {
         NEXUS_URL  = 'http://172.31.22.186:8081'
-        NEXUS_REPO = 'nodejs-hosted'
+        NEXUS_REPO = 'nodejs-npm-hosted'
     }
 
     stages {
 
         stage('Clean Workspace') {
             steps {
-                echo 'Cleaning Jenkins workspace'
                 cleanWs()
             }
         }
@@ -29,7 +28,6 @@ pipeline {
 
         stage('Node Version') {
             steps {
-                echo 'Checking Node.js and npm versions'
                 sh '''
                     node -v
                     npm -v
@@ -39,21 +37,18 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                echo 'Installing project dependencies'
                 sh 'npm install'
             }
         }
 
         stage('Run Unit Tests') {
             steps {
-                echo 'Executing JavaScript unit tests'
                 sh 'npm test'
             }
         }
 
         stage('Run Node Application') {
             steps {
-                echo 'Running Node.js application'
                 sh '''
                     node -e "const app = require('./src/app');
                     console.log('Addition:', app.add(10, 20));
@@ -65,60 +60,47 @@ pipeline {
 
         stage('Create Build Artifact') {
             steps {
-                echo 'Creating JavaScript build artifact'
                 sh 'npm run build'
             }
         }
 
-        stage('Verify Artifact') {
+        stage('Verify Build') {
             steps {
-                echo 'Verifying build artifact'
                 sh '''
-                    if [ -f dist/app.js ]; then
-                        echo "Build artifact exists"
-                        ls -lh dist/app.js
-                    else
-                        echo "Build artifact not found"
-                        exit 1
-                    fi
+                    test -f dist/app.js
+                    echo "Build artifact verified"
+                    ls -lh dist/app.js
                 '''
             }
         }
 
-        
-
-stage('Package Node.js Project') {
-    steps {
-        echo 'Creating Node.js project archive'
-
-        sh '''
-            ARTIFACT_NAME="nodejs-project-${BUILD_NUMBER}.tar.gz"
-
-            tar -czf "/tmp/$ARTIFACT_NAME" \
-                --exclude='./node_modules' \
-                --exclude='./.git' \
-                -C "$WORKSPACE" .
-
-            cp "/tmp/$ARTIFACT_NAME" "$WORKSPACE/$ARTIFACT_NAME"
-
-            rm -f "/tmp/$ARTIFACT_NAME"
-
-            echo "Artifact created successfully"
-            ls -lh "$WORKSPACE/$ARTIFACT_NAME"
-        '''
-    }
-}
-
-
-
-        stage('Archive Artifacts') {
+        stage('Set Package Version') {
             steps {
-                archiveArtifacts artifacts: 'nodejs-project-*.tar.gz,dist/**',
+                sh '''
+                    npm version "1.0.${BUILD_NUMBER}" \
+                        --no-git-tag-version \
+                        --ignore-scripts
+
+                    echo "Package version:"
+                    npm pkg get name version
+                '''
+            }
+        }
+
+        stage('Verify npm Package') {
+            steps {
+                sh 'npm pack --dry-run'
+            }
+        }
+
+        stage('Archive Build') {
+            steps {
+                archiveArtifacts artifacts: 'dist/**',
                                  fingerprint: true
             }
         }
 
-        stage('Nexus Upload') {
+        stage('Publish to Nexus npm') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -129,17 +111,26 @@ stage('Package Node.js Project') {
                 ]) {
                     sh '''
                         set +x
+                        set -e
 
-                        ARTIFACT_NAME="nodejs-project-${BUILD_NUMBER}.tar.gz"
+                        trap 'rm -f .npmrc' EXIT
 
-                        echo "Uploading Node.js project to Nexus..."
+                        NEXUS_AUTH=$(printf '%s' \
+                            "$NEXUS_USER:$NEXUS_PASSWORD" \
+                            | base64 | tr -d '\\n')
 
-                        curl --fail --show-error \
-                            -u "$NEXUS_USER:$NEXUS_PASSWORD" \
-                            --upload-file "$ARTIFACT_NAME" \
-                            "$NEXUS_URL/repository/$NEXUS_REPO/$ARTIFACT_NAME"
+                        cat > .npmrc <<EOF
+registry=${NEXUS_URL}/repository/${NEXUS_REPO}/
+always-auth=true
+//172.31.22.186:8081/repository/${NEXUS_REPO}/:_auth=${NEXUS_AUTH}
+EOF
 
-                        echo "Node.js artifact uploaded successfully!"
+                        echo "Publishing npm package to Nexus..."
+
+                        npm publish \
+                            --registry="${NEXUS_URL}/repository/${NEXUS_REPO}/"
+
+                        echo "npm package published successfully!"
                     '''
                 }
             }
@@ -148,11 +139,11 @@ stage('Package Node.js Project') {
 
     post {
         success {
-            echo 'Node.js CI/CD Pipeline completed successfully!'
+            echo 'Node.js npm package published successfully!'
         }
 
         failure {
-            echo 'Node.js pipeline failed. Check console output.'
+            echo 'Pipeline failed. Check Jenkins console output.'
         }
 
         always {
