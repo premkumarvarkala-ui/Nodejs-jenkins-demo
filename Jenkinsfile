@@ -82,6 +82,7 @@ pipeline {
         }
 
         
+
 stage('Package Node.js Project') {
     steps {
         echo 'Creating Node.js project archive'
@@ -89,16 +90,21 @@ stage('Package Node.js Project') {
         sh '''
             ARTIFACT_NAME="nodejs-project-${BUILD_NUMBER}.tar.gz"
 
-            tar --exclude='./node_modules' \
+            tar -czf "/tmp/$ARTIFACT_NAME" \
+                --exclude='./node_modules' \
                 --exclude='./.git' \
-                --exclude="./$ARTIFACT_NAME" \
-                -czf "$ARTIFACT_NAME" .
+                -C "$WORKSPACE" .
 
-            echo "Project archive created successfully"
-            ls -lh "$ARTIFACT_NAME"
+            cp "/tmp/$ARTIFACT_NAME" "$WORKSPACE/$ARTIFACT_NAME"
+
+            rm -f "/tmp/$ARTIFACT_NAME"
+
+            echo "Artifact created successfully"
+            ls -lh "$WORKSPACE/$ARTIFACT_NAME"
         '''
     }
 }
+
 
 
         stage('Archive Artifacts') {
