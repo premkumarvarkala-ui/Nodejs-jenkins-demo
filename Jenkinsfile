@@ -81,22 +81,25 @@ pipeline {
             }
         }
 
-        stage('Package Node.js Project') {
-            steps {
-                echo 'Creating Node.js project archive'
+        
+stage('Package Node.js Project') {
+    steps {
+        echo 'Creating Node.js project archive'
 
-                sh '''
-                    ARTIFACT_NAME="nodejs-project-${BUILD_NUMBER}.tar.gz"
+        sh '''
+            ARTIFACT_NAME="nodejs-project-${BUILD_NUMBER}.tar.gz"
 
-                    tar --exclude='./node_modules' \
-                        --exclude='./.git' \
-                        -czf "$ARTIFACT_NAME" .
+            tar --exclude='./node_modules' \
+                --exclude='./.git' \
+                --exclude="./$ARTIFACT_NAME" \
+                -czf "$ARTIFACT_NAME" .
 
-                    echo "Project archive created"
-                    ls -lh "$ARTIFACT_NAME"
-                '''
-            }
-        }
+            echo "Project archive created successfully"
+            ls -lh "$ARTIFACT_NAME"
+        '''
+    }
+}
+
 
         stage('Archive Artifacts') {
             steps {
