@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    options {
+    skipDefaultCheckout(true)
+    }
+
     environment {
         NEXUS_URL  = 'http://172.31.22.186:8081'
         NEXUS_REPO = 'nodejs-hosted'
